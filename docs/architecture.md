@@ -35,7 +35,7 @@ Responsibilities:
 - display Earth Engine tiles
 - manage layer visibility
 - show legends
-- control opacity
+- control per-layer visibility, opacity and draw order (custom layer panel)
 - locate the user
 - query raster values on click
 

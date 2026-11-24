@@ -2,10 +2,12 @@ const API_BASE = window.MNLCC_CONFIG.API_BASE;
 
 let layerMetadata = {};
 let activeLayerId = null;
-let activeGeeLayer = null;
 
 const geeLayers = {};
-const layerIdByLeafletId = new Map();
+
+// Draw order of the overlay layers: first = drawn on top. Starts in
+// layers.json order and is changed with the ▲/▼ buttons in the layer panel.
+let layerOrder = [];
 
 let userLocationMarker = null;
 let userAccuracyCircle = null;
@@ -14,8 +16,11 @@ let userAccuracyCircle = null;
 // Base layers
 // -----------------------------
 
+// zIndex 0 keeps basemaps under every overlay (overlays use 1..N in the
+// same tile pane).
 const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
+  zIndex: 0,
   attribution: "&copy; OpenStreetMap contributors"
 });
 
@@ -23,6 +28,7 @@ const esriImagery = L.tileLayer(
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
   {
     maxZoom: 19,
+    zIndex: 0,
     attribution:
       "Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community"
   }
@@ -39,16 +45,8 @@ const baseMaps = {
   "Satellite imagery": esriImagery
 };
 
-const overlayMaps = {};
-
-// Layers with "pane": "top" (e.g. the landcover mask) draw above all data
-// layers (tilePane, z 200) but below the tribal outlines (z 250).
-map.createPane("top");
-map.getPane("top").style.zIndex = 240;
-
-const layerControl = L.control.layers(baseMaps, overlayMaps, {
-  collapsed: false
-}).addTo(map);
+// Basemap switcher only; overlays live in the custom layer panel below.
+L.control.layers(baseMaps, {}, { collapsed: false }).addTo(map);
 
 // -----------------------------
 // Layer loading
@@ -60,28 +58,31 @@ async function loadLayers() {
 
   const layerIds = Object.keys(layerMetadata);
 
-  for (const layerId of layerIds) {
-    await registerGeeLayer(layerId);
-  }
+  await Promise.all(layerIds.map(registerGeeLayer));
 
-  let defaultLayerIds = layerIds.filter(
-    (layerId) => layerMetadata[layerId].default_visible && geeLayers[layerId]
+  layerOrder = layerIds.filter((layerId) => geeLayers[layerId]);
+
+  let defaultLayerIds = layerOrder.filter(
+    (layerId) => layerMetadata[layerId].default_visible
   );
 
-  if (defaultLayerIds.length === 0) {
-    const firstRegisteredId = layerIds.find((layerId) => geeLayers[layerId]);
-    if (firstRegisteredId) {
-      defaultLayerIds = [firstRegisteredId];
-    }
+  if (defaultLayerIds.length === 0 && layerOrder.length > 0) {
+    defaultLayerIds = [layerOrder[0]];
   }
 
   for (const layerId of defaultLayerIds) {
     geeLayers[layerId].addTo(map);
   }
 
-  if (defaultLayerIds.length > 0) {
-    setActiveLayer(defaultLayerIds[defaultLayerIds.length - 1]);
-  }
+  applyLayerOrder();
+
+  // Default active layer: the topmost visible one that isn't the
+  // landcover mask (querying the mask is rarely what people want).
+  const preferred =
+    defaultLayerIds.find((layerId) => layerId !== "landcover_mask") ??
+    defaultLayerIds[0];
+
+  setActiveLayer(preferred);
 }
 
 async function registerGeeLayer(layerId) {
@@ -102,29 +103,14 @@ async function registerGeeLayer(layerId) {
 
   const data = await response.json();
 
-  const opacity = layer.opacity ?? 0.75;
-
-  const tileOptions = {
-    opacity: opacity,
+  geeLayers[layerId] = L.tileLayer(data.tile_url, {
+    opacity: layer.opacity ?? 0.75,
     attribution: "Google Earth Engine"
-  };
-
-  if (layer.pane) {
-    tileOptions.pane = layer.pane;
-  }
-
-  const geeLayer = L.tileLayer(data.tile_url, tileOptions);
-
-  geeLayers[layerId] = geeLayer;
-
-  const leafletId = L.stamp(geeLayer);
-  layerIdByLeafletId.set(leafletId, layerId);
-
-  layerControl.addOverlay(geeLayer, layer.name || layerId);
+  });
 }
 
 // Silent outline overlays (e.g. tribal lands): always drawn, above the data
-// layers, but not in the layer control, legend, or click-to-query.
+// layers, but not in the layer panel, legend, or click-to-query.
 async function loadOutlines() {
   let outlines;
   try {
@@ -149,56 +135,189 @@ async function loadOutlines() {
   }
 }
 
+function visibleLayerIds() {
+  return layerOrder.filter((layerId) => map.hasLayer(geeLayers[layerId]));
+}
+
+function applyLayerOrder() {
+  const n = layerOrder.length;
+  layerOrder.forEach((layerId, index) => {
+    geeLayers[layerId].setZIndex(n - index);
+  });
+
+  renderLayerPanel();
+  renderLegends();
+}
+
 function setActiveLayer(layerId) {
-  if (!layerId || !geeLayers[layerId]) {
+  activeLayerId = layerId && geeLayers[layerId] ? layerId : null;
+  renderLayerPanel();
+  renderLegends();
+}
+
+function setLayerVisible(layerId, visible) {
+  const geeLayer = geeLayers[layerId];
+
+  if (visible) {
+    geeLayer.addTo(map);
+    setActiveLayer(layerId);
     return;
   }
 
-  activeLayerId = layerId;
-  activeGeeLayer = geeLayers[layerId];
+  map.removeLayer(geeLayer);
 
-  renderLegends();
-
-  const slider = document.getElementById("opacity-slider");
-  if (slider && activeGeeLayer) {
-    slider.value = activeGeeLayer.options.opacity ?? 0.75;
+  if (layerId === activeLayerId) {
+    setActiveLayer(visibleLayerIds()[0] ?? null);
+  } else {
+    renderLayerPanel();
+    renderLegends();
   }
 }
 
-map.on("overlayadd", function (e) {
-  const layerId = layerIdByLeafletId.get(L.stamp(e.layer));
+function moveLayer(layerId, delta) {
+  const from = layerOrder.indexOf(layerId);
+  const to = from + delta;
 
-  if (layerId) {
-    setActiveLayer(layerId);
+  if (from < 0 || to < 0 || to >= layerOrder.length) {
+    return;
   }
-});
 
-map.on("overlayremove", function (e) {
-  const removedLayerId = layerIdByLeafletId.get(L.stamp(e.layer));
+  layerOrder.splice(from, 1);
+  layerOrder.splice(to, 0, layerId);
+  applyLayerOrder();
+}
 
-  if (removedLayerId === activeLayerId) {
-    const stillVisibleLayerId = Object.keys(geeLayers).find((layerId) =>
-      map.hasLayer(geeLayers[layerId])
-    );
+// -----------------------------
+// Layer panel
+// -----------------------------
 
-    if (stillVisibleLayerId) {
-      setActiveLayer(stillVisibleLayerId);
-    } else {
-      activeLayerId = null;
-      activeGeeLayer = null;
+// One row per overlay, in draw order (top row = drawn on top): visibility
+// checkbox, name (click to make it the click-to-query layer), ▲/▼ to
+// reorder, and its own opacity slider.
+
+const layerPanel = L.control({ position: "topright" });
+
+layerPanel.onAdd = function () {
+  const div = L.DomUtil.create("div", "layer-panel");
+  L.DomEvent.disableClickPropagation(div);
+  L.DomEvent.disableScrollPropagation(div);
+
+  div.addEventListener("change", function (e) {
+    const row = e.target.closest("[data-layer-id]");
+    if (row && e.target.classList.contains("layer-toggle")) {
+      setLayerVisible(row.dataset.layerId, e.target.checked);
     }
+  });
+
+  div.addEventListener("input", function (e) {
+    const row = e.target.closest("[data-layer-id]");
+    if (row && e.target.classList.contains("layer-opacity")) {
+      const value = Number(e.target.value);
+      geeLayers[row.dataset.layerId].setOpacity(value);
+      row.querySelector(".layer-opacity-value").textContent =
+        `${Math.round(value * 100)}%`;
+    }
+  });
+
+  div.addEventListener("click", function (e) {
+    if (e.target.closest(".layer-panel-toggle")) {
+      div.classList.toggle("collapsed");
+      return;
+    }
+
+    const row = e.target.closest("[data-layer-id]");
+    if (!row) {
+      return;
+    }
+
+    const layerId = row.dataset.layerId;
+
+    if (e.target.closest(".layer-up")) {
+      moveLayer(layerId, -1);
+    } else if (e.target.closest(".layer-down")) {
+      moveLayer(layerId, 1);
+    } else if (e.target.closest(".layer-name")) {
+      if (!map.hasLayer(geeLayers[layerId])) {
+        setLayerVisible(layerId, true);
+      } else {
+        setActiveLayer(layerId);
+      }
+    }
+  });
+
+  return div;
+};
+
+layerPanel.addTo(map);
+
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[ch]);
+}
+
+function renderLayerPanel() {
+  const container = layerPanel.getContainer();
+
+  if (!container) {
+    return;
   }
 
-  renderLegends();
-});
+  const collapsed = container.classList.contains("collapsed");
+
+  const rows = layerOrder
+    .map((layerId, index) => {
+      const layer = layerMetadata[layerId];
+      const geeLayer = geeLayers[layerId];
+      const visible = map.hasLayer(geeLayer);
+      const opacity = geeLayer.options.opacity ?? 0.75;
+      const classes = [
+        "layer-row",
+        visible ? "" : "layer-hidden",
+        layerId === activeLayerId ? "layer-active" : ""
+      ].join(" ");
+
+      return `
+        <div class="${classes}" data-layer-id="${layerId}">
+          <div class="layer-row-top">
+            <input class="layer-toggle" type="checkbox" ${visible ? "checked" : ""}
+              aria-label="Show ${escapeHtml(layer.name)}">
+            <button type="button" class="layer-name"
+              title="Click to query this layer when clicking the map">${escapeHtml(layer.name)}</button>
+            <span class="layer-move">
+              <button type="button" class="layer-up" title="Move up (draw above)"
+                ${index === 0 ? "disabled" : ""}>▲</button>
+              <button type="button" class="layer-down" title="Move down (draw below)"
+                ${index === layerOrder.length - 1 ? "disabled" : ""}>▼</button>
+            </span>
+          </div>
+          <label class="layer-row-opacity">
+            <span>Opacity</span>
+            <input class="layer-opacity" type="range" min="0" max="1" step="0.05"
+              value="${opacity}" ${visible ? "" : "disabled"}>
+            <span class="layer-opacity-value">${Math.round(opacity * 100)}%</span>
+          </label>
+        </div>
+      `;
+    })
+    .join("");
+
+  container.innerHTML = `
+    <button type="button" class="layer-panel-toggle"
+      title="Show / hide layer list">Layers ${collapsed ? "▸" : "▾"}</button>
+    <div class="layer-panel-body">
+      <div class="layer-panel-hint">Top of list draws on top. Click a name to query it.</div>
+      ${rows}
+    </div>
+  `;
+}
 
 // -----------------------------
 // Legend
 // -----------------------------
 
-// One legend control listing every visible layer, in layer-list order. The
-// active layer (target of the opacity slider and click-to-query) is
-// highlighted.
+// One legend control listing every visible layer, in draw order. The active
+// layer (target of click-to-query) is highlighted.
 
 const legendControl = L.control({ position: "bottomright" });
 
@@ -267,50 +386,11 @@ function renderLegends() {
     return;
   }
 
-  const visibleIds = Object.keys(layerMetadata).filter(
-    (layerId) => geeLayers[layerId] && map.hasLayer(geeLayers[layerId])
-  );
+  const visibleIds = visibleLayerIds();
 
   container.innerHTML = visibleIds.map(legendHtml).join("");
   container.style.display = visibleIds.length > 0 ? "" : "none";
 }
-
-// -----------------------------
-// Opacity control
-// -----------------------------
-
-const OpacityControl = L.Control.extend({
-  options: {
-    position: "topright"
-  },
-
-  onAdd: function () {
-    const container = L.DomUtil.create("div", "opacity-control");
-
-    container.innerHTML = `
-      <label>
-        Active layer opacity<br>
-        <input id="opacity-slider" type="range" min="0" max="1" step="0.05" value="0.75">
-      </label>
-    `;
-
-    L.DomEvent.disableClickPropagation(container);
-
-    setTimeout(() => {
-      const slider = document.getElementById("opacity-slider");
-
-      slider.addEventListener("input", function () {
-        if (activeGeeLayer) {
-          activeGeeLayer.setOpacity(Number(this.value));
-        }
-      });
-    }, 0);
-
-    return container;
-  }
-});
-
-map.addControl(new OpacityControl());
 
 // -----------------------------
 // Locate me control

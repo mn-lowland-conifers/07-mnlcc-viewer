@@ -5,7 +5,9 @@
     "asset": "projects/ee-jeli0026/assets/mn_lowland_conifer_v20260916/landcover-mask-v1-09NOV2026",
     "skip_landcover_mask": true,
     "self_mask": true,
-    "pane": "top",
+    "class_mask_layers": {
+      "4": "peat_extent_mask"
+    },
     "scale": 30,
     "unit": "",
     "legend_type": "categorical",
@@ -39,7 +41,7 @@
       },
       {
         "value": 4,
-        "label": "Agriculture (cropland / pasture)",
+        "label": "Agriculture (cropland / pasture) over predicted peat",
         "color": "2e8b57"
       }
     ]

@@ -150,6 +150,18 @@ def get_layer_image(cfg, apply_mask_layer=True, classify=True):
 
             img = img.updateMask(mask)
 
+        # Show selected classes only where another layer is present, e.g.
+        # landcover agriculture (4) only over predicted peat extent:
+        # {"4": "peat_extent_mask"}. Other classes are unaffected.
+        for cls, class_mask_layer_id in cfg.get("class_mask_layers", {}).items():
+            class_mask_cfg = get_layer_config(class_mask_layer_id)
+
+            if class_mask_cfg is None:
+                raise ValueError(f"Class mask layer not found: {class_mask_layer_id}")
+
+            class_mask = get_layer_image(class_mask_cfg).unmask(0)
+            img = img.updateMask(img.neq(int(cls)).Or(class_mask))
+
         # Bin continuous values into classes 1..N: values below the first
         # edge are hidden; class k covers [bins[k-1], bins[k]).
         if "bins" in cfg:
@@ -214,7 +226,6 @@ def public_layer_metadata():
             "clamp_max": cfg.get("clamp_max", False),
             "default_visible": cfg.get("default_visible", False),
             "opacity": cfg.get("opacity", 0.75),
-            "pane": cfg.get("pane"),
         }
         for layer_id, cfg in LAYERS.items()
         if cfg.get("enabled", True) and cfg["type"] != "tribal_outline"

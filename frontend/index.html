@@ -19,13 +19,57 @@
   <div id="disclaimer-overlay" role="dialog" aria-modal="true" aria-labelledby="disclaimer-title">
     <div class="disclaimer-box">
       <h2 id="disclaimer-title">Disclaimer</h2>
+
       <p>
-        The maps in this viewer show model-produced values and are subject to error.
-        They should not be used as a substitute for field measurement.
+        <strong>These maps are model predictions, not field measurements.</strong>
+        Peatland probability, extent, depth and carbon stock were predicted with machine-learning
+        models trained on field and soil-survey observations and statewide environmental data.
+        They have not been ground-truthed at every location and contain errors. Accuracy varies
+        across the state and is lowest where field data are sparse; peat depth and carbon stock
+        are considerably more uncertain than peat presence.
       </p>
+
+      <h3>Scale of use</h3>
       <p>
-        Please see the MN Lowland Conifer Carbon project model documentation page at:<br>
-        <a id="disclaimer-doc-link" href="DOCUMENTATION_URL_TBD" target="_blank" rel="noopener">DOCUMENTATION_URL_TBD</a>
+        The models were produced at 10&nbsp;m resolution and are displayed here at 30&nbsp;m.
+        They are intended for landscape- to regional-scale planning, screening and summaries,
+        not for site- or parcel-level decisions such as delineating a peatland boundary, making
+        a wetland determination, or estimating the carbon in a single stand. Any site-level
+        decision should be confirmed in the field.
+      </p>
+
+      <h3>Masked areas</h3>
+      <ul>
+        <li>
+          <strong>Prediction domain (LTA mask).</strong> Data are shown only inside selected
+          Land Type Associations (LTAs) of the Minnesota DNR Ecological Classification System
+          <mark class="todo">[TODO: which LTAs, e.g. those containing lowland conifer forest /
+          peatland training data]</mark>. Outside this domain the models were not trained or
+          evaluated, so no predictions are shown.
+        </li>
+        <li>
+          <strong>Tribal lands.</strong> No data are shown within tribal lands (outlined in
+          grey), based on <mark class="todo">[TODO: boundary data source and date]</mark>.
+          These areas were excluded in recognition of tribal sovereignty over data and decisions
+          about tribal lands.
+        </li>
+        <li>
+          <strong>Land cover.</strong> Open water, urban/developed and mining/extraction areas
+          are masked using the project land-cover mask
+          <mark class="todo">[TODO: source data]</mark>. Agricultural land is shown only where
+          it overlaps predicted peat extent, to highlight peatlands in agricultural use.
+        </li>
+      </ul>
+
+      <p>
+        These maps are not official delineations of wetlands, peatlands, hydric soils, or tribal
+        or jurisdictional boundaries, and are provided as-is without warranty.
+      </p>
+
+      <p>
+        Methods, data sources and model accuracy are described in the MN Peatland Carbon Modeling
+        documentation:<br>
+        <a id="disclaimer-doc-link" href="https://mn-lowland-conifers.github.io/03-peatland-carbon-modeling/" target="_blank" rel="noopener">https://mn-lowland-conifers.github.io/03-peatland-carbon-modeling/</a>
       </p>
       <button id="disclaimer-ok" type="button">OK</button>
     </div>

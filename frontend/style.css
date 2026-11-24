@@ -16,16 +16,118 @@ html, body {
   font-size: 14px;
 }
 
-.opacity-control {
+/* Layer panel (overlays: visibility, per-layer opacity, draw order) */
+
+.layer-panel {
   background: white;
-  padding: 8px;
   border: 2px solid #999;
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 1.3;
+  width: 280px;
+  max-height: 60vh;
+  overflow-y: auto;
 }
 
-.opacity-control input {
-  width: 140px;
+.layer-panel-toggle {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-weight: bold;
+  font-size: 14px;
+  padding: 6px 8px;
+  border: none;
+  background: #f2f2f2;
+  cursor: pointer;
+}
+
+.layer-panel.collapsed .layer-panel-body {
+  display: none;
+}
+
+.layer-panel-hint {
+  color: #666;
+  font-size: 11px;
+  padding: 4px 8px 2px;
+}
+
+.layer-row {
+  padding: 6px 8px;
+  border-top: 1px solid #e3e3e3;
+  border-left: 3px solid transparent;
+}
+
+.layer-row.layer-active {
+  border-left-color: #2e6da4;
+  background: #eef4fa;
+}
+
+.layer-row.layer-hidden .layer-name {
+  color: #888;
+}
+
+.layer-row-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.layer-toggle {
+  margin: 2px 2px 0 0;
+  flex: none;
+}
+
+.layer-name {
+  flex: 1;
+  text-align: left;
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.layer-row.layer-active .layer-name {
+  font-weight: bold;
+}
+
+.layer-move {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.layer-move button {
+  border: 1px solid #bbb;
+  background: white;
+  font-size: 10px;
+  width: 22px;
+  height: 20px;
+  padding: 0;
+  cursor: pointer;
+}
+
+.layer-move button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.layer-row-opacity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0 20px;
+  font-size: 11px;
+  color: #555;
+}
+
+.layer-opacity {
+  flex: 1;
+  min-width: 0;
+}
+
+.layer-opacity-value {
+  width: 32px;
+  text-align: right;
 }
 
 .legend {
@@ -104,7 +206,10 @@ html, body {
 
 .disclaimer-box {
   background: white;
-  max-width: 480px;
+  max-width: 600px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 20px 24px;
   border-radius: 6px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
@@ -116,6 +221,25 @@ html, body {
 .disclaimer-box h2 {
   margin-top: 0;
   font-size: 20px;
+}
+
+.disclaimer-box h3 {
+  font-size: 16px;
+  margin: 14px 0 4px;
+}
+
+.disclaimer-box p,
+.disclaimer-box ul {
+  margin: 6px 0;
+}
+
+.disclaimer-box li {
+  margin-bottom: 6px;
+}
+
+/* Draft placeholders still to be filled in */
+.disclaimer-box mark.todo {
+  background: #ffe58a;
 }
 
 .disclaimer-box a {

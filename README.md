@@ -4,8 +4,8 @@ MNLCC Viewer is a web map application for viewing and querying spatial predictio
 the Minnesota Lowland Carbon Conifer (MNLCC) project.
 
 It displays Google Earth Engine image assets through a FastAPI backend and a Leaflet frontend.
-It supports dynamic layer loading, satellite and OpenStreetMap basemaps, opacity control, browser
-geolocation, legends, and click-to-query raster values. Architecture mirrors the sibling
+It supports dynamic layer loading, satellite and OpenStreetMap basemaps, a layer panel with
+per-layer visibility, opacity and draw order (▲/▼), browser geolocation, legends, and click-to-query raster values. Architecture mirrors the sibling
 `askdb-viewer` project (Alaska Soil Data Bank).
 
 **Live:** [maps.mnlowlandconifercarbon.org](https://maps.mnlowlandconifercarbon.org)
@@ -30,9 +30,11 @@ assets under `projects/ee-jeli0026/assets/mn_lowland_conifer_v20260916/` (all `C
 
 Active (shown in the app):
 
-- Land Cover Mask v1 (09NOV2026) — `landcover_mask`, listed first, on by default, drawn above
-  all data layers: 1 water (steel blue), 2 urban/developed (dark grey), 3 mining/extraction
-  (magenta), 4 agriculture (sea green); 0 is transparent. Not self-masked (`skip_landcover_mask`).
+- Land Cover Mask v1 (09NOV2026) — `landcover_mask`, listed first (so drawn on top by default),
+  on by default: 1 water (steel blue), 2 urban/developed (dark grey), 3 mining/extraction
+  (magenta), 4 agriculture (sea green) — agriculture shown only where it overlaps
+  `peat_extent_mask` (`class_mask_layers` in `layers.json`); 0 is transparent. Not self-masked
+  (`skip_landcover_mask`).
 - Peatland Probability (LGBM) — `prob_lgbm`
 - Predicted Peat Depth — `depth`, shown in 4 bins (`bins` in `layers.json`): 40–100, 100–200,
   200–300, 300+ cm; < 40 cm is transparent. Click-query still returns the raw depth.
