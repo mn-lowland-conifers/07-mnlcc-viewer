@@ -24,40 +24,35 @@
         <strong>These maps are model predictions, not field measurements.</strong>
         Peatland probability, extent, depth and carbon stock were predicted with machine-learning
         models trained on field and soil-survey observations and statewide environmental data.
-        They have not been ground-truthed at every location and contain errors. Accuracy varies
-        across the state and is lowest where field data are sparse; peat depth and carbon stock
-        are considerably more uncertain than peat presence.
+        They have not been ground-truthed at every location and contain errors and uncertainties.
+        Accuracy varies across the state and is lowest where field data are sparse; peat depth
+        and carbon stock are considerably more uncertain than peat presence.
       </p>
 
       <h3>Scale of use</h3>
       <p>
         The models were produced at 10&nbsp;m resolution and are displayed here at 30&nbsp;m.
-        They are intended for landscape- to regional-scale planning, screening and summaries,
-        not for site- or parcel-level decisions such as delineating a peatland boundary, making
-        a wetland determination, or estimating the carbon in a single stand. Any site-level
-        decision should be confirmed in the field.
+        They are intended for planning, screening and summaries. Any site-level decision should
+        be confirmed in the field.
       </p>
 
       <h3>Masked areas</h3>
       <ul>
         <li>
-          <strong>Prediction domain (LTA mask).</strong> Data are shown only inside selected
-          Land Type Associations (LTAs) of the Minnesota DNR Ecological Classification System
-          <mark class="todo">[TODO: which LTAs, e.g. those containing lowland conifer forest /
-          peatland training data]</mark>. Outside this domain the models were not trained or
-          evaluated, so no predictions are shown.
+          <strong>Viewer domain (LTA mask).</strong> Viewer extent is limited to selected Land
+          Type Associations (LTAs) which contain the bulk of lowland conifer forest / peatland
+          training data.
         </li>
         <li>
-          <strong>Tribal lands.</strong> No data are shown within tribal lands (outlined in
-          grey), based on <mark class="todo">[TODO: boundary data source and date]</mark>.
-          These areas were excluded in recognition of tribal sovereignty over data and decisions
-          about tribal lands.
+          <strong>Tribal lands.</strong> No data are currently shown in this viewer within tribal
+          lands. These areas are currently excluded from the viewer in recognition of tribal
+          sovereignty over data decisions &mdash; they may be made available in future updates
+          following decisions made by individual tribal entities.
         </li>
         <li>
           <strong>Land cover.</strong> Open water, urban/developed and mining/extraction areas
-          are masked using the project land-cover mask
-          <mark class="todo">[TODO: source data]</mark>. Agricultural land is shown only where
-          it overlaps predicted peat extent, to highlight peatlands in agricultural use.
+          are masked using NLCD 2025 data. Agricultural land is shown only where it overlaps
+          predicted peat extent, to highlight peatlands in agricultural use.
         </li>
       </ul>
 
