@@ -319,7 +319,7 @@ function renderLayerPanel() {
 // One legend control listing every visible layer, in draw order. The active
 // layer (target of click-to-query) is highlighted.
 
-const legendControl = L.control({ position: "bottomright" });
+const legendControl = L.control({ position: "bottomleft" });
 
 legendControl.onAdd = function () {
   const div = L.DomUtil.create("div", "legend-stack");
