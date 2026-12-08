@@ -17,7 +17,8 @@ per-layer visibility, opacity and draw order (▲/▼), browser geolocation, leg
 - Leaflet frontend
 - Google Earth Engine tile serving
 - Dynamic layer catalog from `backend/layers.json`
-- Continuous and categorical legends
+- Continuous and categorical legends, one per visible layer, in the bottom-left corner
+- Disclaimer shown on every page load (model predictions, scale of use, masked areas)
 - OpenStreetMap and satellite basemaps
 - Locate-me button with GPS marker and accuracy circle
 - Click-to-query raster value popup

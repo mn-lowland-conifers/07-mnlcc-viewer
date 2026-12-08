@@ -29,12 +29,13 @@ The frontend is a static Leaflet application.
 
 Responsibilities:
 
+- show a disclaimer on every page load (the map is unusable until it is dismissed)
 - render the map
 - switch basemaps
 - request available layers
 - display Earth Engine tiles
 - manage layer visibility
-- show legends
+- show legends (one per visible layer, bottom-left)
 - control per-layer visibility, opacity and draw order (custom layer panel)
 - locate the user
 - query raster values on click
@@ -224,16 +225,28 @@ applies to every raw layer regardless of whether either toggle is on.
 
 ## Legends
 
+The legends sit in a single Leaflet control in the bottom-left corner of the map
+(`legendControl` in `frontend/app.js`). It stacks one legend per visible layer, in draw order,
+and gives the active (click-to-query) layer's legend a darker border. The stack scrolls if it
+grows taller than 60% of the window. Silent overlays such as `tribal_outline` have no legend.
+
 ### Continuous
 
-Used for all seven current MNLCC layers (probability and compositional percentages, depth,
-carbon stock). Requires `"legend_type": "continuous"` and a `vis` ramp (`min`, `max`, `palette`).
+Used for probability, peat composition percentages, belowground carbon stock and SSURGO histosol
+percentage. Requires `"legend_type": "continuous"` and a `vis` ramp (`min`, `max`, `palette`).
 
 ### Categorical
 
-Used for class layers (not currently present in the MNLCC catalog, but supported by the frontend
-for future derived/classified products). Requires `"legend_type": "categorical"` and a `classes`
-array of `{value, label, color}`.
+Used for the land cover mask, peat depth classes, predicted peat extent and NLCD open water.
+Requires `"legend_type": "categorical"` and a `classes` array of `{value, label, color}`.
+
+## Disclaimer
+
+`frontend/index.html` contains a modal disclaimer (`#disclaimer-overlay`) that covers the map on
+every page load until the user clicks OK (handled at the end of `frontend/app.js`). It states that
+the maps are model predictions, gives their intended scale of use, and lists the masked areas
+(LTA viewer domain, tribal lands, and NLCD 2025 land cover). The text lives directly in the HTML;
+edit it there.
 
 ## Current Local Development Flow
 
@@ -256,9 +269,10 @@ Open `http://127.0.0.1:5500`.
 
 ## Future Features
 
+Production deployment (Cloud Run + Cloudflare Pages) is live; see `docs/deployment.md`.
+
 Planned additions (mirroring the askdb-viewer roadmap):
 
-- Cloud Run + Cloudflare Pages production deployment (see `docs/deployment.md`)
 - observation/comment submission
 - Postgres/PostGIS support
 - authentication for expert validation
